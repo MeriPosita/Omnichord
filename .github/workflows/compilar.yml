@@ -1,0 +1,33 @@
+name: Compilar Rasgueo para iPad
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Descomprimir el proyecto
+        run: unzip -q "Rasgueo_iPad_0.1.zip"
+
+      - name: Compilar y empaquetar
+        run: |
+          xcodebuild \
+            -project Rasgueo_iPad/Rasgueo.xcodeproj \
+            -scheme Rasgueo \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/rasgueo" \
+            CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          ditto "$RUNNER_TEMP/rasgueo/Build/Products/Release-iphoneos/Rasgueo.app" Payload/Rasgueo.app
+          test -d Payload/Rasgueo.app/PlugIns/RasgueoAU.appex
+          ditto -c -k --keepParent Payload Rasgueo.ipa
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Rasgueo-iPad
+          path: Rasgueo.ipa
